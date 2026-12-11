@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  let LITE = null, RULES = null;
+  let LITE = null, RULES = null, RECORDED = {};
 
   const SAMPLES = [
     "Urgent hiring for Work From Home internship! Data entry for students. Earn Rs 1500 to 3000 per day, only 2-3 hours daily. No experience required. Limited seats. Registration fee Rs 499 only (refundable after first payout). WhatsApp HR Priya to get your joining link today.",
@@ -115,10 +115,18 @@
       <h3 class="sec">Your text, with evidence marked</h3>
       <div class="marked">${highlight(text, a.spans)}</div>
       ${liteNote}
-      <div class="deep" id="deep">${window.VETTED_LM_URL ? `<button class="btn" id="deepBtn">Get the full Vetted-LM explanation</button>` : `<p class="mini">Vetted-LM deep analysis is not connected in this build. The score above comes from Vetted-Lite and the red-flag rules.</p>`}</div>
+      <h3 class="sec">Vetted-LM explanation</h3>
+      <div class="deep" id="deep">${window.VETTED_LM_URL ? "" : RECORDED[text] ? lmHtml(RECORDED[text], true) : `<p class="mini">The live Vetted-LM server is not connected in this build. Try one of the examples to see recorded Vetted-LM output; the score above comes from the instant screen.</p>`}</div>
       ${a.verdict !== "looks_legit" ? `<div class="report"><strong>Already paid or shared details?</strong> Call <a href="tel:1930">1930</a> right away and file a complaint at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. Report the post on the platform where you saw it.</div>` : ""}`;
-    const b = $("#deepBtn");
-    if (b) b.addEventListener("click", () => deep(text));
+    if (window.VETTED_LM_URL) deep(text);
+  }
+
+  function lmHtml(j, recorded) {
+    const v = VERDICT[j.verdict] || VERDICT.suspicious;
+    return `<div class="lm"><p class="lm-head"><span class="badge">Vetted-LM · trained with Adaption AutoScientist</span><br>Verdict: <strong>${v[0]}</strong> · ${j.risk_score}/100</p>
+        <ul class="flags">${(j.red_flags || []).map((f) => `<li class="flag"><div class="flag-head"><span class="dot"></span><strong>${esc(String(f.flag).replace(/_/g, " "))}</strong>${f.grounded === false ? ' <span class="tag">quote not found in text</span>' : ""}</div><blockquote>“${esc(f.evidence || "")}”</blockquote><p>${esc(f.why || "")}</p></li>`).join("")}</ul>
+        ${(j.safe_signals || []).length ? `<p class="mini">Safe signals: ${j.safe_signals.map(esc).join(", ")}</p>` : ""}
+        <p>${esc(j.advice || "")}</p><p class="mini">${recorded ? "Recorded output from Vetted-LM for this example (the live model server is not connected in this build)." : `Live model: ${esc(j.model || "vetted-lm")}, ${j.latency_ms || "?"} ms`}</p></div>`;
   }
 
   async function deep(text) {
@@ -128,11 +136,7 @@
       const res = await fetch(window.VETTED_LM_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ posting: text }) });
       const j = await res.json();
       if (!res.ok) throw new Error(j.detail || res.statusText);
-      const v = VERDICT[j.verdict] || VERDICT.suspicious;
-      box.innerHTML = `<div class="lm"><p class="lm-head">Vetted-LM says: <strong>${v[0]}</strong> · ${j.risk_score}/100</p>
-        <ul class="flags">${(j.red_flags || []).map((f) => `<li class="flag"><div class="flag-head"><span class="dot"></span><strong>${esc(f.flag.replace(/_/g, " "))}</strong>${f.grounded === false ? ' <span class="tag">quote not found in text</span>' : ""}</div><blockquote>“${esc(f.evidence)}”</blockquote><p>${esc(f.why)}</p></li>`).join("")}</ul>
-        ${(j.safe_signals || []).length ? `<p class="mini">Safe signals: ${j.safe_signals.map(esc).join(", ")}</p>` : ""}
-        <p>${esc(j.advice || "")}</p><p class="mini">Model: ${esc(j.model || "vetted-lm")}, ${j.latency_ms || "?"} ms</p></div>`;
+      box.innerHTML = lmHtml(j, false);
     } catch (e) {
       box.innerHTML = `<p class="mini">Vetted-LM could not be reached (${esc(String(e.message || e))}). The score above still stands.</p>`;
     }
@@ -153,6 +157,7 @@
   async function boot() {
     [LITE, RULES] = await Promise.all([fetch("model/lite.json").then((r) => r.json()), fetch("model/redflags.json").then((r) => r.json())]);
     compile(); metricsTable();
+    try { const rec = await fetch("model/lm_examples.json").then((r) => (r.ok ? r.json() : [])); rec.forEach((x) => { RECORDED[x.posting] = x.output; }); } catch (e) { /* none recorded yet */ }
   }
   const ready = boot();
 
