@@ -88,7 +88,8 @@ https://kushagragupta2005.github.io/vetted/
 | Modern India set (40) | 0.857 | 0.974 (text model recall 0.10 → 0.95) |
 | Separate Adaption test set (300) | 0.741 | 0.993 (same generator as training, so optimistic) |
 
-- **Vetted-LM vs base model:** ⟨table from pipeline/eval_llm.py⟩
+- **Vetted-LM vs base model:** AutoScientist's held-out evaluation judged Vetted-LM's answers better than the untrained Qwen3-4B-Base's **87.4%** of the time. Training loss fell from 1.48 to 0.54 over 66 steps (3 epochs), with a held-out loss of 0.62 (`trainer_state.json` on Hugging Face).
+- **Leaderboard:** the 20K-row run `ef36c4fd` is **#1 of 10 in Career & workplace** on the Adaption AutoScientist leaderboard (normalised score +1.66, 95th percentile). Screenshots with timestamps are in `docs/`.
 
 ---
 

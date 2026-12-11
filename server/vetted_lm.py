@@ -37,11 +37,14 @@ def _generate_hf(prompt):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
         base = os.environ["VETTED_BASE"]
-        tok = AutoTokenizer.from_pretrained(base)
-        dev = "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
-        dtype = torch.float32 if dev == "cpu" else torch.float16
-        model = AutoModelForCausalLM.from_pretrained(base, torch_dtype=dtype).to(dev)
         adapter = os.environ.get("VETTED_ADAPTER")
+        # Use the tokenizer and chat template saved with the trained adapter, so prompts match training.
+        tok_src = adapter if adapter and Path(adapter, "tokenizer_config.json").exists() else base
+        tok = AutoTokenizer.from_pretrained(tok_src)
+        dev = "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
+        dtype = torch.float32 if dev == "cpu" else torch.bfloat16
+        # Load straight onto the device so the weights are held once (about 8 GB for a 4B model in bf16).
+        model = AutoModelForCausalLM.from_pretrained(base, torch_dtype=dtype, device_map=dev, low_cpu_mem_usage=True)
         if adapter:
             from peft import PeftModel
             model = PeftModel.from_pretrained(model, adapter)
@@ -51,7 +54,9 @@ def _generate_hf(prompt):
     msgs = [{"role": "user", "content": prompt}]
     text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True) if tok.chat_template else prompt
     ids = tok(text, return_tensors="pt").to(model.device)
-    out = model.generate(**ids, max_new_tokens=450, do_sample=False)
+    stop = [i for i in {tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id} if isinstance(i, int) and i >= 0]
+    out = model.generate(**ids, max_new_tokens=int(os.environ.get("VETTED_MAX_NEW", 420)), do_sample=False,
+                         eos_token_id=stop, pad_token_id=stop[-1])
     return tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
 
 

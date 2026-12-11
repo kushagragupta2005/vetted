@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from server.vetted_lm import analyze  # noqa: E402
 
 
-def load(limit):
+def load(limit, heldout_limit=None):
     rows = [json.loads(l) for l in open(ROOT / "data/processed/vetted_eval_test.jsonl")]
     random.Random(1).shuffle(rows)
     pos = [r for r in rows if r["label"] == 1][: limit // 5]
@@ -28,7 +28,9 @@ def load(limit):
           for r in map(json.loads, open(ROOT / "data/challenge/india_2026_challenge.jsonl"))]
     held = []
     for f in sorted((ROOT / "data/processed").glob("heldout_*.jsonl")):
-        held += [{"posting": r["posting"], "label": r["label"], "source": "adaption_heldout"} for r in map(json.loads, open(f))]
+        part = [{"posting": r["posting"], "label": r["label"], "source": "adaption_heldout"} for r in map(json.loads, open(f))]
+        random.Random(2).shuffle(part)
+        held += part[: heldout_limit // 2] if heldout_limit is not None else part
     return [dict(r, source="emscad_test") for r in pos + neg] + ch + held
 
 
@@ -50,8 +52,9 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--heldout-limit", type=int, default=None, help="cap the Adaption held-out set (half scams, half legit)")
     a = ap.parse_args()
-    rows = load(a.limit)
+    rows = load(a.limit, a.heldout_limit)
 
     def one(r):
         try:
