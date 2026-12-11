@@ -23,10 +23,19 @@ Vetted is a web app. You paste a job post, an offer letter, or a recruiter's Wha
 - the exact lines that are red flags, highlighted in your text, for example "pay the documentation and verification charges of Rs 3,850";
 - a plain-English reason for each flag. Flags cover upfront fees, pay-to-earn task schemes, unrealistic pay, moving the chat to WhatsApp or Telegram, Gmail recruiters, early requests for Aadhaar, bank or OTP details, instant hiring, pressure tactics, vague roles, and money-mule work;
 - signs of a real offer, such as a company email domain, concrete duties, and a structured interview process;
-- next steps, including cybercrime.gov.in and the 1930 helpline when money or ID was asked for.
+- signs of a real offer, plus what to do next.
+
+Most scam checkers stop at the verdict. Vetted keeps going, because a verdict alone doesn't protect anyone:
+- **Recruiter chat mode.** Paste a WhatsApp or Telegram conversation and Vetted reads it message by message. It shows where the chat turned ("message 6 of 7: asks for ₹5,000 to a UPI ID") and names each stage of the scam: the hook, small paid tasks to win trust, moving off-platform, asking for money, pressure.
+- **Money and identity trail.** Vetted pulls out UPI IDs, bank accounts and IFSC codes, phone numbers, Telegram handles, short links, crypto wallets, APK downloads and remote-access apps like AnyDesk.
+- **Impersonation check.** If a message claims to be from TCS, Amazon, Infosys or one of 20 other often-faked brands, Vetted checks whether the email and links are really on that company's domains. It catches lookalikes like amazon-recruitment-hr.in.
+- **Pay reality check.** "₹1,500–3,000 a day for 2–3 hours" becomes "about ₹78,000 a month for part-time work with no experience". Vetted compares that with real entry-level pay.
+- **Verify kit.** A checklist written for this message, plus a polite reply to send the recruiter that asks for proof (official email, job ID, written confirmation that no fee is ever charged) and reveals nothing about the student.
+- **Report kit.** A complaint draft for cybercrime.gov.in and the 1930 helpline, with every identifier already filled in. You can download it as an evidence file. If you've already paid, it shows golden-hour steps: call 1930, call your bank, and never pay a "refund fee". There's also a ready-to-share warning for college WhatsApp groups.
+- **Bulk mode for placement cells and job boards.** Paste or upload many postings (.txt or .csv). Vetted ranks them by risk and flags contacts that repeat across postings, such as one UPI ID behind five "different" job ads. Results download as CSV.
 
 It has two stages:
-- **Vetted-Lite** runs in the browser, so the pasted text never leaves the device. It is a TF-IDF classifier trained on EMSCAD plus the Indian data we generated with Adaption. Its score is combined with a 10-pattern red-flag taxonomy through learned stacking.
+- **Vetted-Lite** and the whole safety kit run in the browser, so the pasted text never leaves the device. It is a TF-IDF classifier trained on EMSCAD plus the Indian data we generated with Adaption. Its score is combined with a 10-pattern red-flag taxonomy through learned stacking.
 - **Vetted-LM** is Qwen3-4B fine-tuned with Adaption AutoScientist. It writes a structured verdict and quotes its evidence from the posting. Every quote is checked against the text and marked if it can't be verified, so the explanation stays faithful to the posting.
 
 **Who it helps:** students and freshers before they pay a fee or share an ID; placement cells screening "opportunities" forwarded in college WhatsApp groups; and job portals, which can call the API to hold suspicious listings for review.
@@ -47,7 +56,7 @@ Every Adaption call is scripted in `pipeline/adaption_run.py` and logged in `res
 
    The final set has 4,471 rows: 1,773 adapted EMSCAD, 1,498 invented scam and 1,200 invented real postings. None of the 300 test postings overlap it.
 5. **AutoScientist.** We combined the 8 uploaded parts with `datasets.combine` and trained **Qwen/Qwen3-4B-Base** with instruction SFT and a 75% target win rate. AutoScientist chose LoRA (r=32, alpha=64, all attention and MLP projections, 3 epochs, lr 1.5e-4, cosine schedule). It reached a **best win rate of 87.4% against the base model after 2 iterations**, then stopped once past the target (run `cf64bc1c-b361-4260-8a9c-f36d9100f1a3`). We downloaded the checkpoint and serve it with our own FastAPI server.
-6. **Leaderboard run.** A second AutoScientist run on the same data adds 15,500 domain-augmented rows, growing the set to about 20K for the Career & workplace leaderboard (run `ef36c4fd-2d10-4725-ac46-199559a8efad`).
+6. **Leaderboard run.** A second AutoScientist run on the same data adds 15,500 domain-augmented rows, growing the set to about 20K (run `ef36c4fd-2d10-4725-ac46-199559a8efad`, task win rate 83.4%). On 11 Dec 2026 this run was **#1 of 10 on the Adaption AutoScientist leaderboard for Career & workplace**: normalised score +1.66, 95th percentile, ahead of two Llama-3.3-70B runs (+1.12, +1.09) with a 4B model (https://adaptionlabs.ai/auto-scientist-leaderboard?domain=career-workplace).
 
 **6. Dataset / Data Source**
 - **EMSCAD** (Employment Scam Aegean Dataset; Vidros et al., *Future Internet* 9(1):6, 2017; CC0 licence): 17,880 real job ads, 866 of them fraudulent.

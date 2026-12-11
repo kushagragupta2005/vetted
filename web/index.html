@@ -11,7 +11,7 @@
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="#"><span class="tick" aria-hidden="true">✓</span>Vetted</a>
-    <nav><a href="#check">Check a posting</a><a href="#how">How it works</a><a href="#results">Results</a></nav>
+    <nav><a href="#check">Check</a><a href="#bulk">Bulk check</a><a href="#how">How it works</a><a href="#results">Results</a></nav>
   </div>
 </header>
 
@@ -19,11 +19,24 @@
 <section class="hero wrap">
   <p class="eyebrow">AI BuildFest 2026 · Track 01 · Team Heckers</p>
   <h1>Vet the offer<br>before you apply.</h1>
-  <p class="lede">Paste any job or internship message, from a portal, WhatsApp, Telegram, LinkedIn or email. Vetted scores the risk, quotes the exact lines that look wrong, and tells you what to do next.</p>
+  <p class="lede">Paste a job posting, a recruiter's WhatsApp chat or an offer letter. Vetted scores the risk and quotes the lines that look wrong. It traces the scammer's UPI IDs, numbers and fake domains, and writes a reply that makes them prove they're real. If you've already been hit, it drafts your 1930 complaint.</p>
+  <ul class="pillars">
+    <li><strong>Check</strong> postings, chats and offer letters</li>
+    <li><strong>Trace</strong> the money trail and fake domains</li>
+    <li><strong>Verify</strong> with a reply they can't fake</li>
+    <li><strong>Report</strong> to 1930 and warn your friends</li>
+    <li><strong>Bulk</strong> screen a placement cell's whole inbox</li>
+  </ul>
 </section>
 
 <section id="check" class="wrap checker">
   <div class="panel input-panel">
+    <div class="modes" role="tablist" aria-label="What are you checking?">
+      <button class="mode" role="tab" data-mode="post" aria-selected="true">Job posting</button>
+      <button class="mode" role="tab" data-mode="chat" aria-selected="false">Recruiter chat</button>
+      <button class="mode" role="tab" data-mode="letter" aria-selected="false">Offer letter / email</button>
+      <button class="mode" role="tab" data-mode="bulk" aria-selected="false">Many at once</button>
+    </div>
     <label for="posting" class="label">The posting or message</label>
     <textarea id="posting" rows="13" placeholder="Paste the full job description, offer letter or recruiter message here…"></textarea>
     <label for="contact" class="label small">Recruiter's email, phone or handle <span class="opt">optional</span></label>
@@ -39,6 +52,8 @@
       <button class="chip" data-sample="2">Fake MNC offer letter</button>
       <button class="chip" data-sample="3">Real SDE internship</button>
       <button class="chip" data-sample="4">Real job, uses WhatsApp</button>
+      <button class="chip new" data-kit-sample="chat">WhatsApp → Telegram task chat</button>
+      <button class="chip new" data-kit-sample="letter">Fake Amazon offer letter</button>
     </div>
   </div>
 
@@ -50,12 +65,29 @@
   </div>
 </section>
 
+<section id="bulk" class="wrap bulk-sec">
+  <h2>Bulk check for placement cells and job boards</h2>
+  <p class="sub">Paste many postings separated by a line of <code>---</code>, or upload a .txt or .csv file (a column called description, text or message is used). Vetted ranks every posting by risk and finds contacts, such as a UPI ID or phone number, that show up across several postings, a sign of one operator running many fake ads. It all runs in your browser, so students' data never leaves the device.</p>
+  <div class="panel">
+    <textarea id="bulk-text" rows="8" placeholder="First posting…&#10;---&#10;Second posting…"></textarea>
+    <div class="row">
+      <button id="bulk-run" class="btn primary">Check all</button>
+      <label class="btn file">Upload .txt / .csv<input id="bulk-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden></label>
+      <button id="bulk-sample" class="chip">Try a sample inbox of 7 postings</button>
+    </div>
+    <div id="bulk-out" class="bulk-out" aria-live="polite"></div>
+  </div>
+</section>
+
 <section id="how" class="wrap how">
   <h2>How Vetted decides</h2>
   <ol class="steps">
     <li><span class="n">1</span><div><h3>Instant screen</h3><p><strong>Vetted-Lite</strong>, a classifier trained on the 17,880-posting EMSCAD benchmark, scores the text. It runs in your browser in milliseconds.</p></div></li>
     <li><span class="n">2</span><div><h3>Red-flag evidence</h3><p>Ten fraud patterns from research and Indian cybercrime advisories, such as fees, task schemes, off-platform contact and ID harvesting, are matched and <mark class="hl">highlighted</mark> in your text.</p></div></li>
     <li><span class="n">3</span><div><h3>Explained verdict</h3><p><strong>Vetted-LM</strong> is a language model we trained with Adaption AutoScientist on real and India-specific postings. It writes the verdict with quotes from the posting and a reason for each flag.</p></div></li>
+    <li><span class="n">4</span><div><h3>Trace</h3><p>Pulls out UPI IDs, bank accounts, phone numbers, Telegram handles, short links, crypto wallets and APK or remote-access requests. Checks whether "TCS" or "Amazon" mail really comes from tcs.com or amazon.jobs, catching lookalikes like <code>amaz0n-careers.in</code>.</p></div></li>
+    <li><span class="n">5</span><div><h3>Reality checks</h3><p>Turns "₹1,500 a day for 2 hours" into a monthly figure and compares it with real entry-level pay. In a chat, finds the exact message where the conversation turned from friendly to asking for money.</p></div></li>
+    <li><span class="n">6</span><div><h3>Act</h3><p>A verification checklist, a polite reply that asks for proof, a complaint draft for cybercrime.gov.in and 1930 with every identifier filled in, golden-hour steps if you've already paid, and a warning to share with friends.</p></div></li>
   </ol>
   <p class="note">Vetted gives a risk signal, not a legal finding. If a posting asks for money or your ID, bank or OTP details, stop and report it at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a> or call <strong>1930</strong>.</p>
 </section>
@@ -73,5 +105,6 @@
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="kit.js"></script>
 </body>
 </html>

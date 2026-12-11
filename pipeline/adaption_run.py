@@ -322,7 +322,18 @@ def cmd_run(a):
 def cmd_export(a):
     out = ROOT / "models" / "vetted-lm.tar.gz"
     out.parent.mkdir(exist_ok=True)
-    client().autoscientist.download(a.run_id).write_to_file(out)
+    tmp = out.with_suffix(".part")
+    c = client().with_options(timeout=3600, max_retries=0)
+    with c.autoscientist.with_streaming_response.download(a.run_id) as resp:  # streamed, as in the docs
+        total = int(resp.headers.get("content-length") or 0)
+        done = 0
+        with open(tmp, "wb") as fh:
+            for chunk in resp.iter_bytes(1 << 20):
+                fh.write(chunk)
+                done += len(chunk)
+                if done % (200 << 20) < (1 << 20):
+                    print(f"{done >> 20} MB / {total >> 20} MB", flush=True)
+    tmp.rename(out)
     log("export", {"run_id": a.run_id, "file": str(out), "bytes": out.stat().st_size})
 
 
