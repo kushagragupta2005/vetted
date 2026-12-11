@@ -249,14 +249,29 @@ def cmd_stage(a):
     if a.dry_run:
         return
     c = client().with_options(timeout=300, max_retries=3)
-    ids = []
+    done_f = P / "vetted_train_final_uploaded.json"  # resumable: the network drops some uploads
+    done = json.loads(done_f.read_text()) if done_f.exists() else {}
+    lines = open(final).readlines()
     for i in range(0, len(rows), 600):
+        name = f"vetted-train-final-part{i // 600}"
+        if name in done:
+            continue
         part = P / f"vetted_train_final_part{i // 600}.jsonl"
-        part.write_text("".join(l for l in open(final).readlines()[i:i + 600]))
-        r = c.datasets.upload_file(str(part), name=f"vetted-train-final-part{i // 600}", processing_mode="raw",
-                                   column_mapping={"prompt": "prompt", "completion": "completion"})
-        ids.append(r.dataset_id)
-        print("uploaded", part.name, r.dataset_id, flush=True)
+        part.write_text("".join(lines[i:i + 600]))
+        for attempt in range(4):
+            try:
+                r = c.datasets.upload_file(str(part), name=name, processing_mode="raw",
+                                           column_mapping={"prompt": "prompt", "completion": "completion"})
+                break
+            except Exception as e:  # noqa: BLE001
+                print("retry", name, type(e).__name__, flush=True)
+                time.sleep(10 * (attempt + 1))
+        else:
+            raise SystemExit(f"upload failed: {name}")
+        done[name] = r.dataset_id
+        done_f.write_text(json.dumps(done, indent=1))
+        print("uploaded", name, r.dataset_id, flush=True)
+    ids = [done[k] for k in sorted(done, key=lambda k: int(k.rsplit("part", 1)[1]))]
     log("stage", {"stats": stats, "dataset_ids": ids})
 
 
@@ -284,8 +299,9 @@ def cmd_train(a):
         r = c.autoscientist.recommend_hyperparams(dataset_id=a.dataset_id, **({"model": a.model} if a.model else {}))
         log("train_recommend", {"dataset_id": a.dataset_id, "response": dump(r)})
         return
+    # Raw-uploaded and combined datasets expose our columns as original_prompt / original_completion.
     kw = dict(dataset_id=a.dataset_id, training_method="instruction",
-              column_mapping={"prompt": "prompt", "completion": "completion"},
+              column_mapping={"prompt": a.prompt_col, "completion": a.completion_col},
               target_win_rate=a.target_win_rate, idempotency_key=f"vetted-train-{a.tag}-{a.dataset_id}")
     if a.aug_domain:
         kw["augmentation_domain_rows"] = a.aug_domain
@@ -327,7 +343,7 @@ def main():
     x = s.add_parser("models"); x.set_defaults(f=cmd_models)
     x = s.add_parser("train"); x.add_argument("dataset_id"); x.add_argument("--model"); x.add_argument("--estimate", action="store_true")
     x.add_argument("--target-win-rate", type=float, default=0.75); x.add_argument("--max-iterations", type=int)
-    x.add_argument("--aug-domain", type=int, default=0); x.add_argument("--aug-general", type=int, default=0); x.add_argument("--tag", default="product"); x.set_defaults(f=cmd_train)
+    x.add_argument("--aug-domain", type=int, default=0); x.add_argument("--aug-general", type=int, default=0); x.add_argument("--tag", default="product"); x.add_argument("--prompt-col", default="original_prompt"); x.add_argument("--completion-col", default="original_completion"); x.set_defaults(f=cmd_train)
     x = s.add_parser("run"); x.add_argument("run_id"); x.set_defaults(f=cmd_run)
     x = s.add_parser("export"); x.add_argument("run_id"); x.set_defaults(f=cmd_export)
     a = p.parse_args()
