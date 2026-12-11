@@ -1,75 +1,89 @@
 # Unstop submission: AI BuildFest 2026, Build & Submit
 
-Paste each block into the matching field. Fill the `⟨…⟩` placeholders when the runs finish.
+Paste each block into the matching field. Only two items are still open: the video link (field 9) and the Vetted-LM test table (field 10, added after the local evaluation).
 
 ---
 
 **1. Team Name**
 Heckers
 
-_Members: Kushagra Gupta (lead) and Tisha Jain. Fill the member details on Unstop as registered._
-
 **2. Project Title**
 Vetted: an AI that checks job and internship offers for scams and shows you exactly why
 
 **3. Problem Statement / Challenge**
-Track 01, AI for Trust & Security. PS 01: Intelligent Detection of Fraudulent Job & Internship Opportunities.
+Track 01, AI for Trust & Security. PS-01: Intelligent Detection of Fraudulent Job & Internship Opportunities.
 
-Students and first-time job seekers in India are the main targets of recruitment fraud: "registration fee" internships, work-from-home task scams ("like videos, rate hotels, pay to unlock tasks"), fake MNC offer letters from gmail addresses, railway "direct recruitment", and money-mule "payment processing" jobs. I4C named work-from-home and part-time job scams the leading cybercrime category in India, and 93% of Indian job seekers in an Indeed survey had met a fake offer. Existing detectors are trained on EMSCAD, a 2012-2014 dataset of US job ads. We measured the effect: a strong EMSCAD model scores F1 0.78 on EMSCAD but catches only 2 of 20 modern Indian scams. It also gives a bare yes or no, with no reason a student can act on.
+Students and first-time job seekers in India are the main targets of recruitment fraud: "registration fee" internships, work-from-home task scams ("like videos, rate hotels, pay to unlock the next task"), fake MNC offer letters sent from Gmail addresses, "direct recruitment" railway jobs, and money-mule "payment processor" roles. I4C named work-from-home and part-time job scams the leading cybercrime category in India, and 93% of Indian job seekers in an Indeed survey had seen a fake offer.
+
+Existing detectors are trained on EMSCAD, a dataset of US job ads from 2012-2014, and they answer only yes or no. We measured the gap: our EMSCAD-trained classifier scores F1 0.78 on EMSCAD, but it caught only 2 of 20 modern Indian scams, and only 20% of scams in an independent 300-posting test set made with Adaption. A student also can't act on a bare "fraud: 0.83". They need to know which line is the problem and what to do next.
 
 **4. Project Description**
-Vetted is a web app. You paste a job post, offer letter or recruiter's WhatsApp or Telegram message, and in seconds it gives you:
-- a 0-100 risk score with a verdict (likely scam, suspicious, or looks legit);
-- the exact lines that are red flags, highlighted in your text, such as "pay the documentation and verification charges of Rs 3,850";
-- a plain-English reason for each flag (misleading pay, upfront fees, off-platform contact, ID, bank or OTP harvesting, task schemes, money-mule roles, instant hiring, pressure tactics, free-email recruiters, and more);
+Vetted is a web app. You paste a job post, an offer letter, or a recruiter's WhatsApp or Telegram message, and within a second it shows:
+- a 0-100 risk score and a verdict: likely scam, suspicious, or looks legit;
+- the exact lines that are red flags, highlighted in your text, for example "pay the documentation and verification charges of Rs 3,850";
+- a plain-English reason for each flag. Flags cover upfront fees, pay-to-earn task schemes, unrealistic pay, moving the chat to WhatsApp or Telegram, Gmail recruiters, early requests for Aadhaar, bank or OTP details, instant hiring, pressure tactics, vague roles, and money-mule work;
+- signs of a real offer, such as a company email domain, concrete duties, and a structured interview process;
 - next steps, including cybercrime.gov.in and the 1930 helpline when money or ID was asked for.
 
-It works in two stages. **Vetted-Lite**, a classifier we trained on 17,375 deduplicated EMSCAD postings, runs privately in the browser and is fused with a 10-pattern red-flag taxonomy drawn from research and Indian cybercrime advisories. **Vetted-LM**, a language model we fine-tuned with Adaption AutoScientist, produces a structured verdict that quotes its evidence from the posting. Every quote is checked against the text, and unverified quotes are labelled, so the explanation is faithful as well as plausible.
+It has two stages:
+- **Vetted-Lite** runs in the browser, so the pasted text never leaves the device. It is a TF-IDF classifier trained on EMSCAD plus the Indian data we generated with Adaption. Its score is combined with a 10-pattern red-flag taxonomy through learned stacking.
+- **Vetted-LM** is Qwen3-4B fine-tuned with Adaption AutoScientist. It writes a structured verdict and quotes its evidence from the posting. Every quote is checked against the text and marked if it can't be verified, so the explanation stays faithful to the posting.
 
-Who it helps: students, freshers, placement cells and job portals. A placement cell can screen the "opportunities" forwarded in college WhatsApp groups, and a portal can use the API to flag listings before students see them.
+**Who it helps:** students and freshers before they pay a fee or share an ID; placement cells screening "opportunities" forwarded in college WhatsApp groups; and job portals, which can call the API to hold suspicious listings for review.
 
 **5. Adaption Platform Workflow**
-Every call is scripted in `pipeline/adaption_run.py` and logged in `results/adaption_log.jsonl`.
-1. **Seed data (Adaptive Data).** We cleaned and deduplicated EMSCAD, made leak-free train/val/test splits, and converted ⟨2,392⟩ training postings (1 scam : 3 legit) into prompt/completion pairs. The completion is a JSON verdict with flags and evidence quotes seeded from our red-flag taxonomy and EMSCAD's structural signals. We uploaded it and ran **Adaptive Data** with a blueprint that keeps the verdict and quotes fixed while rewriting the reasons and advice into clear, specific English. Prompt rephrasing was off so postings stay verbatim and quotes stay checkable. Deduplication was on. Quality: ⟨grade before → after⟩.
-2. **India 2026 data (Invent-a-Dataset).** In the `career_workplace` domain (job_search and remote_hybrid_work), we generated ⟨1,500⟩ scam postings covering ten scam types, channels, Hinglish and subtle one-signal cases, plus ⟨1,200⟩ real postings including hard negatives (real WFH jobs, walk-ins, unpaid NGO internships, WhatsApp used only for reminders).
-3. **Quality filter.** We downloaded every dataset and kept only rows whose evidence quotes appear verbatim in the posting (LIMA-style curation). Grounding rate of the generated data: ⟨x%⟩. Kept ⟨n⟩ of ⟨m⟩ rows.
-4. **Combine.** We merged the three datasets with `datasets.combine`.
-5. **AutoScientist.** Training on ⟨model⟩ with instruction SFT. AutoScientist chose the recipe and iterated toward the target win rate. Best win rate vs base: ⟨x%⟩ after ⟨k⟩ iterations. We downloaded the best checkpoint with `autoscientist.download`.
-6. **Evaluation.** Base model vs Vetted-LM on held-out EMSCAD test postings and a 40-posting modern India set: verdict F1, JSON validity, and evidence-grounding rate (`pipeline/eval_llm.py`).
+Every Adaption call is scripted in `pipeline/adaption_run.py` and logged in `results/adaption_log.jsonl` in the repository.
+
+1. **Prepare the seed data.** We deduplicated EMSCAD and made a leak-free 70/15/15 split. We then turned 2,392 training postings (1 scam : 3 legit) into prompt/completion pairs. Each completion is a JSON verdict with red flags and evidence quotes.
+2. **Adaptive Data.** We uploaded the pairs in 4 chunks of about 600 rows and ran Adaptive Data with a blueprint. The blueprint keeps the verdict and quotes and rewrites each reason in clear, specific English. Prompt rephrasing was off so the postings stay word for word, and deduplication was on. Adaption's quality score rose from 7.0-8.0 to 8.7-8.9 on every chunk, a 10-27% improvement.
+3. **Invent-a-Dataset.** In the `career_workplace` domain (job_search and remote_hybrid_work subdomains), we generated:
+   - 1,500 Indian scam postings covering ten scam types, several channels, Hinglish, and subtle single-signal cases;
+   - 1,200 real postings, including hard negatives such as genuine work-from-home roles, walk-in drives, unpaid NGO internships, and WhatsApp used only for interview reminders;
+   - in a separate run, 300 more postings kept aside as a test set.
+4. **Quality control.** We downloaded every dataset and kept a row only if:
+   - every evidence quote appears verbatim in the posting (97.3-98.9% passed);
+   - it is not a near-duplicate;
+   - its label matches the original human label. This check matters: Adaptive Data had changed the verdict on 616 of 2,392 EMSCAD rows (26%), and we dropped those rows rather than train on wrong labels.
+
+   The final set has 4,471 rows: 1,773 adapted EMSCAD, 1,498 invented scam and 1,200 invented real postings. None of the 300 test postings overlap it.
+5. **AutoScientist.** We combined the 8 uploaded parts with `datasets.combine` and trained **Qwen/Qwen3-4B-Base** with instruction SFT and a 75% target win rate. AutoScientist chose LoRA (r=32, alpha=64, all attention and MLP projections, 3 epochs, lr 1.5e-4, cosine schedule). It reached a **best win rate of 87.4% against the base model after 2 iterations**, then stopped once past the target (run `cf64bc1c-b361-4260-8a9c-f36d9100f1a3`). We downloaded the checkpoint and serve it with our own FastAPI server.
+6. **Leaderboard run.** A second AutoScientist run on the same data adds 15,500 domain-augmented rows, growing the set to about 20K for the Career & workplace leaderboard (run `ef36c4fd-2d10-4725-ac46-199559a8efad`).
 
 **6. Dataset / Data Source**
-- **EMSCAD** (Employment Scam Aegean Dataset; Vidros et al., *Future Internet* 9(1):6, 2017; CC0): 17,880 real job ads, 866 fraudulent. Preprocessing: rebuilt text from the title, company profile, description, requirements and benefits fields; replaced the dataset's #URL/#EMAIL/#PHONE tokens; repaired the missing whitespace in the original text; deduplicated reposts (17,880 → 17,375); stratified 70/15/15 split with no text shared across splits; balanced 1:3 for the LM.
-- **Adaption Invent-a-Dataset**: India-specific scam and real postings (see 5).
-- **Modern India test set**: 40 postings we wrote in 2026 scam and real styles. Used only for testing, never for training.
-- All rows are converted to one contract: an instruction plus the posting, answered by JSON with `verdict`, `risk_score`, `red_flags[{flag, evidence, why}]`, `safe_signals` and `advice`.
+- **EMSCAD** (Employment Scam Aegean Dataset; Vidros et al., *Future Internet* 9(1):6, 2017; CC0 licence): 17,880 real job ads, 866 of them fraudulent.
+  - We rebuilt each posting's text from its fields, replaced the dataset's #URL#, #EMAIL# and #PHONE# tokens, and repaired words that had been joined together.
+  - We removed reposts (17,880 → 17,375) and made a stratified 70/15/15 split with no text shared across splits.
+  - We dropped the "has company logo" feature, because a model reading pasted text can't see a logo.
+- **Adaption Invent-a-Dataset:** 1,500 Indian scam postings and 1,200 real ones for training, plus a separate 300-posting set for testing only (see 5).
+- **Modern India test set:** 40 postings the team wrote in 2026 scam and real-posting styles. Used only for testing.
+- **Data cleaning:** every row passed three checks (verbatim quotes, near-duplicate removal, matching human labels). Final training set: 4,471 rows. Every row uses one format: an instruction plus the posting, answered by JSON with `verdict`, `risk_score`, `red_flags[{flag, evidence, why}]`, `safe_signals` and `advice`.
 
 **7. Source Code Repository**
-⟨https://github.com/kushagragupta2005/vetted⟩
+https://github.com/kushagragupta2005/vetted
 
 **8. Working Demo**
-⟨https://kushagragupta2005.github.io/vetted/⟩
+https://kushagragupta2005.github.io/vetted/
 
 **9. Demo Video**
-⟨YouTube / Drive link⟩
+⟨Google Drive link, with access set to "Anyone with the link"⟩
 
 **10. Model / Training Evidence**
-- Trained model (Hugging Face): https://huggingface.co/downieda/vetted-lm
-- AutoScientist run id ⟨id⟩, base ⟨model⟩, best win rate ⟨x%⟩. Log: `results/adaption_log.jsonl`
-- Vetted-LM vs base model (`results/llm_eval_*.json`): ⟨table⟩
-- Vetted-Lite (`results/lite_metrics_*.json`): EMSCAD held-out F1 0.778, PR-AUC 0.897, ROC-AUC 0.99. Modern India set: EMSCAD-only recall 0.10 → ⟨after India data⟩.
+- **Trained model (Hugging Face):** https://huggingface.co/downieda/vetted-lm
+- **Product run:** AutoScientist run `cf64bc1c-b361-4260-8a9c-f36d9100f1a3`. Qwen/Qwen3-4B-Base with a LoRA adapter, best win rate 87.4% against the base model (target 75%), 2 iterations. Hyperparameters and every API call are in `results/adaption_log.jsonl`.
+- **Adaptive Data quality:** score 7.0-8.0 → 8.7-8.9 on all 4 chunks (+10% to +27%).
+- **Vetted-Lite F1, before → after adding the Adaption data** (from `results/lite_metrics_*.json`):
+
+| Test set | Before | After |
+|---|---|---|
+| EMSCAD held-out (2,607 real ads) | 0.773 | 0.814 (precision 0.89, ROC-AUC 0.99) |
+| Modern India set (40) | 0.857 | 0.974 (text model recall 0.10 → 0.95) |
+| Separate Adaption test set (300) | 0.741 | 0.993 (same generator as training, so optimistic) |
+
+- **Vetted-LM vs base model:** ⟨table from pipeline/eval_llm.py⟩
 
 ---
 
-## Compliance checklist (from the AI BuildFest brief)
-- [x] Dataset prepared with **Adaptive Data** (EMSCAD seed) and generated with **Invent-a-Dataset** (India 2026 scams and real postings)
-- [x] Model trained with **AutoScientist**. No third-party AI API is used for predictions. Vetted-LM is our own trained model.
-- [x] Working app that uses the trained model (`web/` + `server/`)
-- [x] Repository with run instructions (README.md)
-- [ ] Demo link + recorded walkthrough
-- [ ] Model weights / training evidence (Hugging Face link + `results/adaption_log.jsonl`)
-- [x] Results, limitations, real-world usefulness (below; copy into the description or video)
-
 ## Results, limitations and real-world usefulness (for the description or video)
-**Results.** ⟨Vetted-LM vs base: verdict F1, grounding rate⟩. Vetted-Lite: F1 0.778 / PR-AUC 0.897 on EMSCAD held-out. The EMSCAD-only baseline caught 2/20 modern Indian scams, and adding Adaption data raised that to ⟨x/20⟩.
-**Limitations.** It gives a risk signal, not proof. EMSCAD explanations are silver labels. Synthetic Indian data may miss brand-new scam scripts, which is why the taxonomy and retraining loop are built to be refreshed. The modern India test set is small (40) and was written by the team.
-**Usefulness.** Students can check a forward before paying or sharing Aadhaar, bank or OTP details. Placement cells can screen opportunities shared in college groups. Job portals can call the API to hold suspicious listings for review. Every flag comes with a quote, so a human can check the reason in seconds.
+**Results.** AutoScientist's Vetted-LM beats the base model 87.4% of the time. Adding the Adaption data raised Vetted-Lite from F1 0.857 to 0.974 on modern Indian postings and from 0.773 to 0.814 on real EMSCAD ads. Before it, the EMSCAD-only text model caught 2 of 20 modern Indian scams; after it, 19 of 20.
+**Limitations.** Vetted gives a risk signal, not proof. The EMSCAD explanations are silver labels. The synthetic Indian data may miss brand-new scam scripts, which is why the taxonomy and retraining loop are built to be refreshed. The modern India set is small (40) and was written by the team. The 300-posting Adaption test set comes from the same generator as the training data, so its scores are optimistic.
+**Usefulness.** Students can check a forwarded offer before paying a fee or sharing Aadhaar, bank or OTP details. Placement cells can screen opportunities shared in college groups. Job portals can call the API to hold suspicious listings for review. Every flag comes with a quote, so a person can check the reason in seconds.
