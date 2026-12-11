@@ -1,0 +1,101 @@
+{
+  "train_rows": 14050,
+  "invented_rows_used": 2158,
+  "emscad_test": {
+    "n": 2607,
+    "positives": 128,
+    "lite_model": {
+      "precision": 0.785,
+      "recall": 0.797,
+      "f1": 0.791,
+      "roc_auc": 0.99,
+      "pr_auc": 0.879
+    },
+    "rules_only": {
+      "precision": 0.154,
+      "recall": 0.047,
+      "f1": 0.072,
+      "roc_auc": 0.516,
+      "pr_auc": 0.055
+    },
+    "vetted_lite_fused": {
+      "precision": 0.889,
+      "recall": 0.75,
+      "f1": 0.814,
+      "roc_auc": 0.99,
+      "pr_auc": 0.879
+    },
+    "ablation_with_rule_floor": {
+      "precision": 0.814,
+      "recall": 0.75,
+      "f1": 0.78,
+      "roc_auc": 0.989,
+      "pr_auc": 0.869
+    }
+  },
+  "india_2026_challenge": {
+    "n": 40,
+    "positives": 20,
+    "lite_model": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1": 0.974,
+      "roc_auc": 0.958,
+      "pr_auc": 0.977
+    },
+    "rules_only": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0
+    },
+    "vetted_lite_fused": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1": 0.974,
+      "roc_auc": 0.958,
+      "pr_auc": 0.977
+    },
+    "ablation_with_rule_floor": {
+      "precision": 1.0,
+      "recall": 0.95,
+      "f1": 0.974,
+      "roc_auc": 0.958,
+      "pr_auc": 0.977
+    },
+    "caveat": "written by the same team that wrote the rules; rules scores here are optimistic"
+  },
+  "invented_heldout": {
+    "n": 300,
+    "positives": 150,
+    "lite_model": {
+      "precision": 0.993,
+      "recall": 0.993,
+      "f1": 0.993,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0
+    },
+    "rules_only": {
+      "precision": 0.723,
+      "recall": 0.907,
+      "f1": 0.805,
+      "roc_auc": 0.865,
+      "pr_auc": 0.869
+    },
+    "vetted_lite_fused": {
+      "precision": 0.993,
+      "recall": 0.993,
+      "f1": 0.993,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0
+    },
+    "ablation_with_rule_floor": {
+      "precision": 0.78,
+      "recall": 0.993,
+      "f1": 0.874,
+      "roc_auc": 0.998,
+      "pr_auc": 0.998
+    }
+  }
+}

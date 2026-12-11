@@ -107,14 +107,19 @@ def main():
     report = {"train_rows": int(len(train)), "invented_rows_used": int(len(inv) - len(inv_test)) if len(inv) else 0}
     sets = [("emscad_test", test.posting, test.fraudulent.values),
             ("india_2026_challenge", ch.text, ch.label.values)]
-    if len(inv_test):
+    held = [json.loads(l) for f in sorted(glob.glob(str(P / "heldout_*.jsonl"))) for l in open(f)]
+    if held:  # independent Invent-a-Dataset test sets, never used for training anything
+        hd = pd.DataFrame(held)
+        sets.append(("invented_heldout", hd.posting, hd.label.values))
+    elif len(inv_test):
         sets.append(("invented_heldout", inv_test.posting, inv_test.fraudulent.values))
     for name, texts, y in sets:
         p = clf.predict_proba(vec.transform(texts))[:, 1]
         rules = np.array([fuse(0.0, t) for t in texts])
-        fused = apply_floor(stack.predict_proba(stack_features(p, texts))[:, 1], texts)
+        fused = stack.predict_proba(stack_features(p, texts))[:, 1]
+        floored = apply_floor(fused, texts)  # ablation only: rule floor (removed from the product)
         report[name] = {"n": int(len(y)), "positives": int(y.sum()),
-                        "lite_model": metrics(y, p), "rules_only": metrics(y, rules), "vetted_lite_fused": metrics(y, fused)}
+                        "lite_model": metrics(y, p), "rules_only": metrics(y, rules), "vetted_lite_fused": metrics(y, fused), "ablation_with_rule_floor": metrics(y, floored)}
         if name == "india_2026_challenge":
             report[name]["caveat"] = "written by the same team that wrote the rules; rules scores here are optimistic"
     print(json.dumps(report, indent=2))

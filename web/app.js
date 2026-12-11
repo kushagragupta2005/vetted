@@ -78,9 +78,6 @@
       let z = F.bias + F.w_lite_logit * Math.log(p / (1 - p));
       r.flags.forEach((f) => { z += F.w_flags[f.id] || 0; });
       risk = 1 / (1 + Math.exp(-z));
-      // A posting that asks for money, OTPs or mule work is never "low risk", whatever the text model says.
-      const hard = r.flags.filter((f) => f.weight >= 0.75).length;
-      if (hard) risk = Math.max(risk, hard >= 2 ? 0.85 : 0.6);
     } else {
       let keep = 1 - lite.p;
       r.flags.forEach((f) => { keep *= 1 - f.weight; });
@@ -165,7 +162,7 @@
     $("#metrics").innerHTML = block("emscad_test", "EMSCAD held-out test") + block("india_2026_challenge", "Modern India set (hand-written, 40)") +
       block("invented_heldout", "Adaption-invented held-out") +
       `<p class="mini">Training data for this build: ${m.train_rows.toLocaleString()} postings (${(m.invented_rows_used || 0).toLocaleString()} from Adaption Invent-a-Dataset). Vetted-LM results are in the project repository.</p>
-      <p class="mini">Caveat: the 40-posting India set and the red-flag rules were written by the same team, so the rules' score on that set is optimistic. The Adaption-invented held-out set is the independent modern test.</p>`;
+      <p class="mini">Caveat: the 40-posting India set and the red-flag rules were written by the same team, so the rules' score on that set is optimistic. The Adaption-invented held-out set was generated separately and never trained on, but it comes from the same generator as the training data, so read it as an in-distribution score. EMSCAD (real ads) and the hand-written set are the harder tests.</p>`;
   }
 
   async function boot() {

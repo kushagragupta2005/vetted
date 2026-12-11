@@ -26,7 +26,10 @@ def load(limit):
     neg = [r for r in rows if r["label"] == 0][: limit - len(pos)]
     ch = [{"posting": r["text"], "label": r["label"], "source": "india_2026"}
           for r in map(json.loads, open(ROOT / "data/challenge/india_2026_challenge.jsonl"))]
-    return [dict(r, source="emscad_test") for r in pos + neg] + ch
+    held = []
+    for f in sorted((ROOT / "data/processed").glob("heldout_*.jsonl")):
+        held += [{"posting": r["posting"], "label": r["label"], "source": "adaption_heldout"} for r in map(json.loads, open(f))]
+    return [dict(r, source="emscad_test") for r in pos + neg] + ch + held
 
 
 def score(rows):
@@ -61,7 +64,7 @@ def main():
 
     with ThreadPoolExecutor(a.workers) as ex:
         rows = list(ex.map(one, rows))
-    report = {s: score([r for r in rows if r["source"] == s]) for s in ("emscad_test", "india_2026")}
+    report = {s: score([r for r in rows if r["source"] == s]) for s in ("emscad_test", "india_2026", "adaption_heldout") if any(r["source"] == s for r in rows)}
     print(json.dumps(report, indent=2))
     (ROOT / "results").mkdir(exist_ok=True)
     (ROOT / "results" / f"llm_eval_{a.name}.json").write_text(json.dumps(report, indent=2))

@@ -51,5 +51,30 @@
       "pr_auc": 0.945
     },
     "caveat": "written by the same team that wrote the rules; rules scores here are optimistic"
+  },
+  "invented_heldout": {
+    "n": 300,
+    "positives": 150,
+    "lite_model": {
+      "precision": 0.938,
+      "recall": 0.2,
+      "f1": 0.33,
+      "roc_auc": 0.832,
+      "pr_auc": 0.833
+    },
+    "rules_only": {
+      "precision": 0.723,
+      "recall": 0.907,
+      "f1": 0.805,
+      "roc_auc": 0.865,
+      "pr_auc": 0.869
+    },
+    "vetted_lite_fused": {
+      "precision": 0.729,
+      "recall": 0.753,
+      "f1": 0.741,
+      "roc_auc": 0.822,
+      "pr_auc": 0.771
+    }
   }
 }

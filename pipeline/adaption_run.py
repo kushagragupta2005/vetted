@@ -181,7 +181,7 @@ def cmd_pull(a):
     rawp = ROOT / "data" / "adaption" / f"{a.out}.raw.jsonl"
     rawp.parent.mkdir(parents=True, exist_ok=True)
     rawp.write_text(raw)
-    kept, dropped, grounded, quotes, dupes, seen = [], 0, 0, 0, 0, set()
+    kept, dropped, grounded, quotes, dupes, seen, flipped = [], 0, 0, 0, 0, set(), 0
     for line in raw.splitlines():
         if not line.strip():
             continue
@@ -210,6 +210,12 @@ def cmd_pull(a):
                 good.append(f)
         j["red_flags"] = good
         label = 0 if j["verdict"] == "looks_legit" else 1
+        # Human labels win: Adaptive Data must not flip a verdict. EMSCAD rows carry their original label;
+        # Invent rows must match the kind they were generated as (--expect).
+        gold = r.get("label") if r.get("label") in (0, 1) else a.expect
+        if gold is not None and label != gold:
+            flipped += 1
+            continue
         if label == 1 and not good and not find_flags(posting):
             dropped += 1  # a 'scam' with no grounded evidence teaches hallucination; skip it
             continue
@@ -219,8 +225,39 @@ def cmd_pull(a):
     with open(outp, "w") as fh:
         for k in kept:
             fh.write(json.dumps(k, ensure_ascii=False) + "\n")
-    log("pull", {"dataset_id": a.dataset_id, "kept": len(kept), "dropped": dropped, "near_duplicates": dupes,
+    log("pull", {"dataset_id": a.dataset_id, "kept": len(kept), "dropped": dropped, "near_duplicates": dupes, "label_flips_dropped": flipped,
                  "evidence_grounding_rate": round(grounded / quotes, 3) if quotes else None, "out": str(outp)})
+
+
+def cmd_stage(a):
+    """Merge every cleaned file (adapted EMSCAD + Invent scam/legit) into the final training set and upload it
+    as raw prompt/completion chunks (large single uploads stall on this network)."""
+    import random
+    P = ROOT / "data" / "processed"
+    rows = []
+    for f in sorted(P.glob("emscad_adapted_p*.jsonl")) + sorted(P.glob("invented_*.jsonl")):
+        rows += [json.loads(l) for l in open(f)]
+    random.Random(17).shuffle(rows)
+    final = P / "vetted_train_final.jsonl"
+    with open(final, "w") as fh:
+        for r in rows:
+            fh.write(json.dumps({"prompt": r["prompt"], "completion": r["completion"], "label": r["label"],
+                                 "source": r["source"]}, ensure_ascii=False) + "\n")
+    stats = {"rows": len(rows), "scam": sum(r["label"] for r in rows),
+             "by_source": {k: sum(1 for r in rows if r["source"] == k) for k in sorted({r["source"] for r in rows})}}
+    print(json.dumps(stats, indent=1))
+    if a.dry_run:
+        return
+    c = client().with_options(timeout=300, max_retries=3)
+    ids = []
+    for i in range(0, len(rows), 600):
+        part = P / f"vetted_train_final_part{i // 600}.jsonl"
+        part.write_text("".join(l for l in open(final).readlines()[i:i + 600]))
+        r = c.datasets.upload_file(str(part), name=f"vetted-train-final-part{i // 600}", processing_mode="raw",
+                                   column_mapping={"prompt": "prompt", "completion": "completion"})
+        ids.append(r.dataset_id)
+        print("uploaded", part.name, r.dataset_id, flush=True)
+    log("stage", {"stats": stats, "dataset_ids": ids})
 
 
 def cmd_combine(a):
@@ -249,7 +286,11 @@ def cmd_train(a):
         return
     kw = dict(dataset_id=a.dataset_id, training_method="instruction",
               column_mapping={"prompt": "prompt", "completion": "completion"},
-              target_win_rate=a.target_win_rate, idempotency_key=f"vetted-train-{a.dataset_id}")
+              target_win_rate=a.target_win_rate, idempotency_key=f"vetted-train-{a.tag}-{a.dataset_id}")
+    if a.aug_domain:
+        kw["augmentation_domain_rows"] = a.aug_domain
+    if a.aug_general:
+        kw["augmentation_general_rows"] = a.aug_general
     if a.model:
         kw["model"] = a.model
     if a.max_iterations:
@@ -278,12 +319,15 @@ def main():
     x.add_argument("--domains", nargs="*"); x.add_argument("--subdomains", nargs="*"); x.add_argument("--tag", default=""); x.add_argument("--estimate", action="store_true"); x.set_defaults(f=cmd_invent)
     x = s.add_parser("domains"); x.set_defaults(f=cmd_domains)
     x = s.add_parser("status"); x.add_argument("dataset_id"); x.set_defaults(f=cmd_status)
-    x = s.add_parser("pull"); x.add_argument("dataset_id"); x.add_argument("out"); x.set_defaults(f=cmd_pull)
+    x = s.add_parser("pull"); x.add_argument("dataset_id"); x.add_argument("out")
+    x.add_argument("--expect", type=lambda v: {"scam": 1, "legit": 0}[v], default=None); x.set_defaults(f=cmd_pull)
+    x = s.add_parser("stage"); x.add_argument("--dry-run", action="store_true"); x.set_defaults(f=cmd_stage)
     x = s.add_parser("combine"); x.add_argument("name"); x.add_argument("dataset_ids", nargs="+"); x.set_defaults(f=cmd_combine)
     x = s.add_parser("custom-eval"); x.add_argument("dataset_id"); x.set_defaults(f=cmd_custom_eval)
     x = s.add_parser("models"); x.set_defaults(f=cmd_models)
     x = s.add_parser("train"); x.add_argument("dataset_id"); x.add_argument("--model"); x.add_argument("--estimate", action="store_true")
-    x.add_argument("--target-win-rate", type=float, default=0.75); x.add_argument("--max-iterations", type=int); x.set_defaults(f=cmd_train)
+    x.add_argument("--target-win-rate", type=float, default=0.75); x.add_argument("--max-iterations", type=int)
+    x.add_argument("--aug-domain", type=int, default=0); x.add_argument("--aug-general", type=int, default=0); x.add_argument("--tag", default="product"); x.set_defaults(f=cmd_train)
     x = s.add_parser("run"); x.add_argument("run_id"); x.set_defaults(f=cmd_run)
     x = s.add_parser("export"); x.add_argument("run_id"); x.set_defaults(f=cmd_export)
     a = p.parse_args()

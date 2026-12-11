@@ -33,6 +33,9 @@ On today's Indian scams, the EMSCAD model catches **2 of 20**. Its strongest "sc
 | Jacovi & Goldberg, *Towards Faithfully Interpretable NLP Systems* (ACL 2020, [arXiv 2004.03685](https://arxiv.org/abs/2004.03685)) | A plausible explanation is not necessarily a faithful one, so faithfulness must be checked. | Each quote the model gives is checked against the posting at inference time, and unverified quotes are labelled in the UI. We report the *evidence-grounding rate* as a headline metric. |
 | Vidros et al. 2017; Fraud-BERT 2025 | Class imbalance (about 5% fraud) biases models toward "legit". | The training mix is 1 scam : 3 legit, and Lite uses class-balanced weights. |
 
+## Ablation: a hard rule floor
+We tried forcing any posting with a money, OTP/ID or mule red flag to at least 60% risk. With the Adaption-trained text model it added false alarms on hard negatives (precision on the independent Adaption test set fell from 0.99 to 0.78; EMSCAD F1 fell from 0.814 to 0.780) and caught no extra scams, so the product uses only the learned fusion. Numbers: `results/lite_metrics_with_invented.json`.
+
 ## What Vetted adds
 1. **Grounded explanations as the training target.** Vetted-LM is trained to output a verdict *and* the exact quotes that triggered it, plus a one-line reason for each. Every quote is checked against the posting, both when the data is filtered and when the model runs. We report the share of quotes found verbatim as the *grounding rate*.
 2. **India 2026 coverage via Invent-a-Dataset.** Synthetic scams and hard-negative real postings: registration and kit fees, task scams, fake MNC offer letters from gmail, railway "direct recruitment", money-mule "payment processing" roles, OTP and Aadhaar harvesting, and real jobs that also use WhatsApp.

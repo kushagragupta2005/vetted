@@ -5,3 +5,4 @@ models/
 data/raw/
 *.tar.gz
 .DS_Store
+data/processed/vetted_train_final_part*.jsonl
