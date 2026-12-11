@@ -19,11 +19,11 @@
       "pr_auc": 0.055
     },
     "vetted_lite_fused": {
-      "precision": 0.602,
-      "recall": 0.852,
-      "f1": 0.706,
-      "roc_auc": 0.987,
-      "pr_auc": 0.867
+      "precision": 0.789,
+      "recall": 0.758,
+      "f1": 0.773,
+      "roc_auc": 0.989,
+      "pr_auc": 0.888
     }
   },
   "india_2026_challenge": {
@@ -45,10 +45,11 @@
     },
     "vetted_lite_fused": {
       "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "roc_auc": 1.0,
-      "pr_auc": 1.0
-    }
+      "recall": 0.75,
+      "f1": 0.857,
+      "roc_auc": 0.915,
+      "pr_auc": 0.945
+    },
+    "caveat": "written by the same team that wrote the rules; rules scores here are optimistic"
   }
 }

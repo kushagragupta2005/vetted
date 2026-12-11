@@ -35,6 +35,27 @@ def load_invented():
     return pd.DataFrame(rows)
 
 
+FLAG_IDS = [f["id"] for f in json.loads((ROOT / "rules" / "redflags.json").read_text())["flags"]]
+
+
+def stack_features(p, texts):
+    p = np.clip(np.asarray(p, dtype=float), 1e-6, 1 - 1e-6)
+    rows = []
+    for pi, t in zip(p, texts):
+        hit = {f["flag"] for f in find_flags(t)}
+        rows.append([np.log(pi / (1 - pi))] + [1.0 if fid in hit else 0.0 for fid in FLAG_IDS])
+    return np.array(rows)
+
+
+def apply_floor(risk, texts):
+    """Safety policy shared with web/app.js: money, OTP/ID or mule requests are never low risk."""
+    out = []
+    for r, t in zip(risk, texts):
+        hard = sum(1 for f in find_flags(t) if f["weight"] >= 0.75)
+        out.append(max(r, 0.85 if hard >= 2 else 0.6) if hard else r)
+    return np.array(out)
+
+
 def fuse(p_model, text):
     keep = 1 - p_model
     for f in find_flags(text):
@@ -59,19 +80,28 @@ def main():
     inv = load_invented() if use_inv else pd.DataFrame()
     if len(inv):
         # Hold out 20% of invented rows as an in-domain synthetic test.
-        inv = inv.sample(frac=1, random_state=7)
-        cut = int(len(inv) * 0.8)
-        inv_train, inv_test = inv.iloc[:cut], inv.iloc[cut:]
+        inv = inv.drop_duplicates(subset=["posting"]).sample(frac=1, random_state=7)
+        a, b = int(len(inv) * 0.7), int(len(inv) * 0.8)
+        inv_train, inv_fuse, inv_test = inv.iloc[:a], inv.iloc[a:b], inv.iloc[b:]
         train = pd.concat([train, inv_train])
         print(f"+ {len(inv_train)} invented training rows ({int(inv_train.fraudulent.sum())} scam)")
     else:
-        inv_test = pd.DataFrame()
+        inv_fuse = inv_test = pd.DataFrame()
 
     vec = TfidfVectorizer(lowercase=True, ngram_range=(1, 2), min_df=3, max_features=15000,
                           sublinear_tf=True, token_pattern=r"(?u)\b\w\w+\b")
     X = vec.fit_transform(train.posting)
     clf = LogisticRegression(C=4.0, class_weight="balanced", max_iter=3000)
     clf.fit(X, train.fraudulent)
+
+    # Learned fusion (stacking): fit on rows neither the text model nor the rules were tuned on.
+    val = pd.read_csv(P / "emscad_val.csv")[["posting", "fraudulent"]]
+    fuse_df = pd.concat([val, inv_fuse]) if len(inv_fuse) else val
+    stack = LogisticRegression(C=1.0, max_iter=2000)
+    stack.fit(stack_features(clf.predict_proba(vec.transform(fuse_df.posting))[:, 1], fuse_df.posting), fuse_df.fraudulent)
+    fusion = {"bias": float(stack.intercept_[0]), "w_lite_logit": float(stack.coef_[0][0]),
+              "w_flags": {fid: round(float(w), 4) for fid, w in zip(FLAG_IDS, stack.coef_[0][1:])}}
+    print("learned fusion:", json.dumps(fusion))
 
     ch = pd.DataFrame([json.loads(l) for l in open(CH)])
     report = {"train_rows": int(len(train)), "invented_rows_used": int(len(inv) - len(inv_test)) if len(inv) else 0}
@@ -82,9 +112,11 @@ def main():
     for name, texts, y in sets:
         p = clf.predict_proba(vec.transform(texts))[:, 1]
         rules = np.array([fuse(0.0, t) for t in texts])
-        fused = np.array([fuse(pi, t) for pi, t in zip(p, texts)])
+        fused = apply_floor(stack.predict_proba(stack_features(p, texts))[:, 1], texts)
         report[name] = {"n": int(len(y)), "positives": int(y.sum()),
                         "lite_model": metrics(y, p), "rules_only": metrics(y, rules), "vetted_lite_fused": metrics(y, fused)}
+        if name == "india_2026_challenge":
+            report[name]["caveat"] = "written by the same team that wrote the rules; rules scores here are optimistic"
     print(json.dumps(report, indent=2))
     tag = "with_invented" if len(inv) else "emscad_only"
     (ROOT / "results").mkdir(exist_ok=True)
@@ -97,7 +129,7 @@ def main():
         terms[i] = t
     export = {"version": tag, "terms": terms, "idf": [round(float(v), 4) for v in vec.idf_],
               "coef": [round(float(v), 4) for v in clf.coef_[0]], "intercept": float(clf.intercept_[0]),
-              "metrics": report}
+              "fusion": fusion, "metrics": report}
     out = ROOT / "web" / "model"
     out.mkdir(parents=True, exist_ok=True)
     (out / "lite.json").write_text(json.dumps(export, separators=(",", ":"), ensure_ascii=False))

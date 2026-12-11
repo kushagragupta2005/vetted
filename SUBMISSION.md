@@ -7,7 +7,7 @@ Paste each block into the matching field. Fill the `⟨…⟩` placeholders when
 **1. Team Name**
 Heckers
 
-_Members: Kushagra Gupta (lead) and ⟨TJ full name⟩. Fill the member details on Unstop as registered._
+_Members: Kushagra Gupta (lead) and Tisha Jain. Fill the member details on Unstop as registered._
 
 **2. Project Title**
 Vetted: an AI that checks job and internship offers for scams and shows you exactly why

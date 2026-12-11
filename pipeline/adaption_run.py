@@ -61,13 +61,17 @@ def dump(obj):
 # ---------------------------------------------------------------- datasets
 BLUEPRINT = (
     "You are writing the target answers for Vetted, a recruitment-fraud detector for students and job "
-    "seekers in India. Each completion must stay a single valid JSON object with keys verdict, risk_score, "
-    "red_flags, safe_signals, advice. Never change the verdict or the risk_score band you were given; they "
-    "come from the dataset's human labels. Keep every red_flags[].evidence string an exact quote from the "
-    "posting, or the literal text '(not provided in the posting)'. Improve the 'why' sentences so each one "
-    "explains in plain English, in under 30 words, why that specific evidence is risky in this posting. "
-    "For legitimate postings, list concrete safe_signals found in the text. Advice must be practical and "
-    "may mention cybercrime.gov.in and helpline 1930 when money or personal data was requested."
+    "seekers. Each completion must stay a single valid JSON object with keys verdict, risk_score, red_flags, "
+    "safe_signals, advice. NEVER change the verdict, and keep risk_score in the same band (likely_scam 60-99, "
+    "looks_legit 2-35); these come from human labels. Keep existing red_flags. For likely_scam postings, ADD "
+    "up to three more red_flags that you can support with an EXACT, verbatim quote copied from the posting "
+    "(e.g. vague duties, pay that does not match the role, no verifiable company details, unusual application "
+    "steps, requests for personal data, pressure). Use flag ids from: upfront_payment, pay_to_earn_tasks, "
+    "unrealistic_pay, off_platform_contact, free_email_recruiter, sensitive_data_early, urgency_pressure, "
+    "instant_hire, vague_role, money_handling, no_company_profile, no_requirements, unverifiable_employer. "
+    "If you cannot quote it verbatim, do not add it. Rewrite every 'why' to explain in plain English (under 30 "
+    "words) why THAT quote is risky in THIS posting. For looks_legit postings, list 2-4 concrete safe_signals "
+    "found in the text and keep red_flags empty. Advice: one or two practical sentences."
 )
 
 INVENT = {
@@ -137,12 +141,12 @@ def cmd_adapt(a):
 def cmd_invent(a):
     c = client()
     r = c.datasets.invent(
-        name=f"vetted-india-{a.kind}",
+        name=f"vetted-india-{a.kind}{a.tag}",
         training_type="instruction_dataset",
         rows=a.rows,
         dataset_prompt=INVENT[a.kind],
         estimate=a.estimate,
-        idempotency_key=None if a.estimate else f"vetted-{a.kind}-{a.rows}-v1",
+        idempotency_key=None if a.estimate else f"vetted-{a.kind}{a.tag}-{a.rows}-v1",
         **({"domains": a.domains} if a.domains else {}),
         **({"subdomains": a.subdomains} if a.subdomains else {}),
     )
@@ -177,7 +181,7 @@ def cmd_pull(a):
     rawp = ROOT / "data" / "adaption" / f"{a.out}.raw.jsonl"
     rawp.parent.mkdir(parents=True, exist_ok=True)
     rawp.write_text(raw)
-    kept, dropped, grounded, quotes = [], 0, 0, 0
+    kept, dropped, grounded, quotes, dupes, seen = [], 0, 0, 0, 0, set()
     for line in raw.splitlines():
         if not line.strip():
             continue
@@ -191,6 +195,11 @@ def cmd_pull(a):
             dropped += 1
             continue
         posting = _extract_posting(prompt)
+        key = re.sub(r"[^a-z0-9]+", "", posting.lower())[:160]  # near-duplicate key
+        if key in seen:
+            dupes += 1
+            continue
+        seen.add(key)
         # Grounding filter: evidence must be verbatim in the posting (or the explicit 'not provided' marker).
         good = []
         for f in j.get("red_flags", []):
@@ -210,7 +219,7 @@ def cmd_pull(a):
     with open(outp, "w") as fh:
         for k in kept:
             fh.write(json.dumps(k, ensure_ascii=False) + "\n")
-    log("pull", {"dataset_id": a.dataset_id, "kept": len(kept), "dropped": dropped,
+    log("pull", {"dataset_id": a.dataset_id, "kept": len(kept), "dropped": dropped, "near_duplicates": dupes,
                  "evidence_grounding_rate": round(grounded / quotes, 3) if quotes else None, "out": str(outp)})
 
 
@@ -266,7 +275,7 @@ def main():
     x = s.add_parser("upload"); x.add_argument("file"); x.add_argument("name"); x.add_argument("--raw", action="store_true"); x.set_defaults(f=cmd_upload)
     x = s.add_parser("adapt"); x.add_argument("dataset_id"); x.add_argument("--estimate", action="store_true"); x.set_defaults(f=cmd_adapt)
     x = s.add_parser("invent"); x.add_argument("kind", choices=list(INVENT)); x.add_argument("--rows", type=int, default=1000)
-    x.add_argument("--domains", nargs="*"); x.add_argument("--subdomains", nargs="*"); x.add_argument("--estimate", action="store_true"); x.set_defaults(f=cmd_invent)
+    x.add_argument("--domains", nargs="*"); x.add_argument("--subdomains", nargs="*"); x.add_argument("--tag", default=""); x.add_argument("--estimate", action="store_true"); x.set_defaults(f=cmd_invent)
     x = s.add_parser("domains"); x.set_defaults(f=cmd_domains)
     x = s.add_parser("status"); x.add_argument("dataset_id"); x.set_defaults(f=cmd_status)
     x = s.add_parser("pull"); x.add_argument("dataset_id"); x.add_argument("out"); x.set_defaults(f=cmd_pull)

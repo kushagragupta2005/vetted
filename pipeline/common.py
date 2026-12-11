@@ -79,8 +79,8 @@ def meta_flags(row):
         return v is None or (isinstance(v, float) and v != v) or str(v).strip() == ""
     if missing("company_profile"):
         out.append("no_company_profile")
-    if str(row.get("has_company_logo", "1")) in ("0", "0.0"):
-        out.append("no_company_logo")
+    # has_company_logo is deliberately NOT used: the model never sees the logo, so citing it would
+    # train the model to give evidence it cannot observe.
     if missing("requirements"):
         out.append("no_requirements")
     return out
@@ -133,6 +133,9 @@ def build_completion(label, flags, metas, safe):
         score = int(round(70 + 28 * signal))
         red = [{"flag": f["flag"], "evidence": f["evidence"], "why": f["why"]} for f in flags]
         red += [{"flag": m, "evidence": "(not provided in the posting)", "why": META[m]["why"]} for m in metas]
+        if not red:
+            red = [{"flag": "unverifiable_employer", "evidence": "(no specific red-flag phrase)",
+                    "why": "The overall pattern matches known fraudulent ads; verify the employer independently before applying."}]
         advice = ("Do not pay anything or share ID, bank or OTP details. Verify the company on its official "
                   "website and LinkedIn page, and report the posting on the platform and at cybercrime.gov.in "
                   "(helpline 1930) if money was requested.")
