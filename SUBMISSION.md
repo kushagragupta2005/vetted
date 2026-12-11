@@ -53,7 +53,7 @@ Every call is scripted in `pipeline/adaption_run.py` and logged in `results/adap
 ⟨YouTube / Drive link⟩
 
 **10. Model / Training Evidence**
-- Trained model (Hugging Face): ⟨link⟩
+- Trained model (Hugging Face): https://huggingface.co/downieda/vetted-lm
 - AutoScientist run id ⟨id⟩, base ⟨model⟩, best win rate ⟨x%⟩. Log: `results/adaption_log.jsonl`
 - Vetted-LM vs base model (`results/llm_eval_*.json`): ⟨table⟩
 - Vetted-Lite (`results/lite_metrics_*.json`): EMSCAD held-out F1 0.778, PR-AUC 0.897, ROC-AUC 0.99. Modern India set: EMSCAD-only recall 0.10 → ⟨after India data⟩.
