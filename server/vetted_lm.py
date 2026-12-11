@@ -38,7 +38,9 @@ def _generate_hf(prompt):
         from transformers import AutoModelForCausalLM, AutoTokenizer
         base = os.environ["VETTED_BASE"]
         tok = AutoTokenizer.from_pretrained(base)
-        model = AutoModelForCausalLM.from_pretrained(base, torch_dtype=torch.float32)
+        dev = "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
+        dtype = torch.float32 if dev == "cpu" else torch.float16
+        model = AutoModelForCausalLM.from_pretrained(base, torch_dtype=dtype).to(dev)
         adapter = os.environ.get("VETTED_ADAPTER")
         if adapter:
             from peft import PeftModel
@@ -48,7 +50,7 @@ def _generate_hf(prompt):
     tok, model = _hf["tok"], _hf["model"]
     msgs = [{"role": "user", "content": prompt}]
     text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True) if tok.chat_template else prompt
-    ids = tok(text, return_tensors="pt")
+    ids = tok(text, return_tensors="pt").to(model.device)
     out = model.generate(**ids, max_new_tokens=450, do_sample=False)
     return tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
 

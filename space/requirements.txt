@@ -1,0 +1,7 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+transformers>=4.57
+peft
+accelerate
+fastapi
+uvicorn

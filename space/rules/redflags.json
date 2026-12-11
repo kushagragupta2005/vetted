@@ -1,0 +1,211 @@
+{
+  "_about": "Vetted red-flag taxonomy. Shared by the Python data pipeline (to seed explanations) and the web app (to highlight evidence). Sources: Vidros et al. 2017 (EMSCAD), FTC task-scam spotlight 2024, I4C/Cyber Dost advisories on WFH and part-time job scams. Patterns are JavaScript- and Python-compatible regex, matched case-insensitively.",
+  "flags": [
+    {
+      "id": "upfront_payment",
+      "label": "Asks you to pay",
+      "weight": 0.9,
+      "why": "Real employers never charge a fee to apply, train, get an ID card, or receive an offer letter. Paying to get a job is the single strongest scam signal.",
+      "patterns": [
+        "registration (fee|charge|amount)",
+        "(security|refundable|caution) (deposit|amount|fee)",
+        "(training|kit|onboarding|processing|verification|documentation|id card|uniform|laptop) (fees?|charges?|costs?|deposits?)",
+        "pay (a |an |the )?(small |nominal |one[- ]time )?(fee|amount|deposit|charges?)",
+        "(rs\\.?|inr|₹|\\$) ?\\d[\\d,]* ?(\\/-)? ?(only )?(as |for )?(registration|deposit|fee|processing)",
+        "(fee|deposit|charges?) of (rs\\.?|inr|₹|\\$) ?\\d",
+        "refundable after",
+        "purchase (the )?(starter|training) (kit|material)",
+        "wire (the )?(money|funds)|money order|western union|gift cards?"
+      ]
+    },
+    {
+      "id": "pay_to_earn_tasks",
+      "label": "Task / commission scheme",
+      "weight": 0.85,
+      "why": "\"Like videos, rate hotels, review products and earn per task\" is the task-scam pattern. They pay small amounts first, then ask you to deposit money to unlock bigger tasks.",
+      "patterns": [
+        "(like|rate|review|subscribe to) (youtube |google |hotel |product )?(videos?|hotels?|products?|channels?|maps?)",
+        "per (like|task|review|click|order)",
+        "(prepaid|merchant|recharge) tasks?",
+        "(complete|finish) (simple |easy )?tasks? (and|to) (earn|get paid)",
+        "commission (on|per) (every|each) task",
+        "(vip|level) (upgrade|tasks?)",
+        "crypto(currency)? (wallet|deposit)|usdt"
+      ]
+    },
+    {
+      "id": "unrealistic_pay",
+      "label": "Pay too good to be true",
+      "weight": 0.7,
+      "why": "Very high pay for little work, no experience and a few hours a day is the classic lure. Compare with what the same role pays on trusted portals.",
+      "patterns": [
+        "earn (up to )?(rs\\.?|inr|₹|\\$) ?\\d[\\d,]*k? ?(\\/-)? ?(per|a|\\/) ?(day|daily|week|hour)",
+        "(rs\\.?|inr|₹) ?\\d[\\d,]* ?(\\/-)? ?(per|a|\\/) ?day",
+        "\\$\\d{3,}[\\d,]* ?(per|a|\\/) ?(day|week)",
+        "daily (payout|payment|income)|weekly income guaranteed",
+        "(guaranteed|assured) (income|earning|salary|returns?|job|placement)",
+        "no (experience|skills?|qualification|interview) (needed|required|necessary)",
+        "work (only )?\\d ?(-|to) ?\\d hours? (a|per) day",
+        "unlimited (earning|income)",
+        "(easy|quick|fast) money",
+        "make \\$?\\d[\\d,]* (a|per) (week|month) from home"
+      ]
+    },
+    {
+      "id": "off_platform_contact",
+      "label": "Moves you to WhatsApp / Telegram",
+      "weight": 0.65,
+      "why": "Scammers move candidates to WhatsApp, Telegram or personal chats to avoid platform moderation. Real HR teams use company email and official portals.",
+      "patterns": [
+        "(whats ?app|telegram|signal app|hangouts?|wickr)( hr| us| me| now| only| on| group| chat| @|\\s?\\+?\\d)",
+        "(contact|message|text|ping|dm|add|call or whatsapp|join)[^.]{0,30}(on|via|at|our) (whats ?app|telegram|signal|hangouts?)",
+        "interview (will be )?(conducted )?(on|via|over|through) (whats ?app|telegram|hangouts?|google chat|signal|skype chat|chat)",
+        "chat[- ]based interview",
+        "t\\.me\\/",
+        "@[a-z0-9_]{4,} on telegram|telegram @"
+      ]
+    },
+    {
+      "id": "free_email_recruiter",
+      "label": "Recruiter uses a free email address",
+      "weight": 0.55,
+      "why": "A company recruiter writing from gmail, yahoo or outlook instead of the company's own domain is a common sign of impersonation.",
+      "patterns": [
+        "[a-z0-9._%+-]+@(gmail|yahoo|ymail|outlook|hotmail|rediffmail|rediff|protonmail|proton|aol|zoho|gmx|icloud|mail)\\.(com|in|me|co\\.in)"
+      ]
+    },
+    {
+      "id": "sensitive_data_early",
+      "label": "Wants ID, bank or OTP details early",
+      "weight": 0.75,
+      "why": "Asking for Aadhaar, PAN, bank account, card details or OTPs before a verified offer is how identity theft and account takeover start.",
+      "patterns": [
+        "(send|share|provide|submit|give|whatsapp|mail|email)( us| me)?( your| the)?( scanned)? (aadha?ar|pan|bank|passport|ssn|social security|debit card|credit card|atm card|upi|net ?banking)",
+        "(aadha?ar|pan card|bank (account|details)|passport copy|ssn)[^.]{0,40}(to|on|via) (whatsapp|telegram|this (number|email)|hr|[a-z0-9._-]+@)",
+        "share (the )?otp|\\botp\\b (received|sent)|one[- ]time password",
+        "(upi|net ?banking|atm) (pin|password)",
+        "send (us )?(your )?(id|documents|photo|selfie) (proof )?(to|on|via)",
+        "(copy|photo) of (your )?aadha?ar|selfie for verification"
+      ]
+    },
+    {
+      "id": "urgency_pressure",
+      "label": "Pressure to act fast",
+      "weight": 0.4,
+      "why": "Artificial deadlines (\"only 5 seats\", \"offer expires today\") are used to stop you from checking the company.",
+      "patterns": [
+        "(limited|only \\d+) (seats?|slots?)( left| remaining)?",
+        "(join|register|respond|reply|pay) (immediately|urgently|within \\d+ (hours?|hrs?))",
+        "offer (valid|expires?) (only )?(today|till (today|tomorrow)|for \\d+ (hours?|hrs?))",
+        "last date (is )?today|seat will go to another",
+        "first come,? first serve"
+      ]
+    },
+    {
+      "id": "instant_hire",
+      "label": "Hired without a real selection process",
+      "weight": 0.55,
+      "why": "Being selected without an interview, test, or even reading your CV means the job is not the product: you are.",
+      "patterns": [
+        "(direct|instant|on[- ]the[- ]spot|immediate|100%) (joining|selection|hiring|offer|placement)",
+        "no interview",
+        "you (have been|are) (selected|shortlisted) (for|without)",
+        "(selected|shortlisted) (directly|based on your profile)",
+        "(confirmed|guaranteed) (selection|offer letter)"
+      ]
+    },
+    {
+      "id": "vague_role",
+      "label": "Vague role, generic work",
+      "weight": 0.35,
+      "why": "Generic roles such as data entry, form filling, copy-paste or \"home-based typing\" with no concrete duties appear disproportionately in fraudulent ads.",
+      "patterns": [
+        "(form|captcha) (filling|typing|entry)",
+        "copy[- ]paste (work|job)",
+        "(simple|basic|easy) (data entry|typing|online) (work|job)",
+        "(sms|email|ad) (sending|posting) (work|job)",
+        "part[- ]time (home[- ]based|online) (job|work)",
+        "work from home (job|opportunity) for (students|housewives|everyone)"
+      ]
+    },
+    {
+      "id": "money_handling",
+      "label": "Handling or forwarding money",
+      "weight": 0.85,
+      "why": "\"Payment processing\", \"fund transfer agent\" or receiving parcels to reship are money-mule and reshipping schemes that can make you legally liable.",
+      "patterns": [
+        "(payment|fund|money) (processing|transfer) (agent|assistant|representative|coordinator)",
+        "(receive|accept) (payments?|funds|money|transfers?) (on behalf|into your)",
+        "(reship|forward) (packages?|parcels?|goods)",
+        "(package|parcel) (forwarding|reshipping)",
+        "keep (a |\\d+% )?(commission|percentage) (of|from) (each|every) (payment|transfer)",
+        "(cheque|check) (deposit|cashing)|mobile deposit"
+      ]
+    }
+  ],
+  "metadata_flags": [
+    {
+      "id": "no_company_profile",
+      "label": "No company profile",
+      "weight": 0.35,
+      "why": "The posting says nothing verifiable about who the employer is. In EMSCAD, fraudulent ads are far more likely to omit the company profile."
+    },
+    {
+      "id": "no_company_logo",
+      "label": "No company logo",
+      "weight": 0.3,
+      "why": "No logo or brand identity. In EMSCAD most legitimate ads carry a logo while most fraudulent ones do not."
+    },
+    {
+      "id": "no_requirements",
+      "label": "No stated requirements",
+      "weight": 0.2,
+      "why": "A real role lists skills, qualifications or experience. Missing requirements suggest the employer is not actually selecting anyone."
+    },
+    {
+      "id": "no_screening_questions",
+      "label": "No screening questions",
+      "weight": 0.1,
+      "why": "No screening questions on the application. Weak on its own, but it adds up with other signals."
+    }
+  ],
+  "safe_signals": [
+    {
+      "id": "company_domain_email",
+      "label": "Applies through a company domain or official portal",
+      "patterns": [
+        "careers\\.[a-z0-9-]+\\.(com|in|org)",
+        "[a-z0-9._-]+@[a-z0-9-]+\\.(com|in|org|co\\.in|edu|ac\\.in)\\b",
+        "(apply|applications?) (through|via|on) (our|the) (official )?(careers|campus|jobs|hiring)",
+        "official (careers|jobs) (page|portal)"
+      ]
+    },
+    {
+      "id": "concrete_duties",
+      "label": "Concrete duties and skills",
+      "patterns": [
+        "(experience|proficien(t|cy)|familiar(ity)?) (with|in) [A-Za-z+#.]{2,}",
+        "responsibilit(y|ies)",
+        "you will (build|design|develop|analy[sz]e|own|work on|support|manage)"
+      ]
+    },
+    {
+      "id": "structured_process",
+      "label": "Structured selection process",
+      "patterns": [
+        "(technical|hr|panel|final) (round|interview)",
+        "(online|coding|aptitude) (test|assessment)",
+        "shortlisted candidates will"
+      ]
+    },
+    {
+      "id": "clear_stipend",
+      "label": "Clear, normal pay structure",
+      "patterns": [
+        "stipend (of )?(rs\\.?|inr|₹) ?\\d",
+        "ctc",
+        "(per|\\/) ?(month|annum|year)"
+      ]
+    }
+  ]
+}
