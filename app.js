@@ -70,9 +70,22 @@
   function assess(text) {
     const lite = liteScore(text) || { p: 0.05, top: [] };
     const r = ruleHits(text);
-    let keep = 1 - lite.p;
-    r.flags.forEach((f) => { keep *= 1 - f.weight; });
-    const risk = 1 - keep;
+    let risk;
+    const F = LITE && LITE.fusion;
+    if (F) {
+      // Learned stacking (pipeline/train_lite.py): logistic regression over the Lite logit and flag indicators.
+      const p = Math.min(Math.max(lite.p, 1e-6), 1 - 1e-6);
+      let z = F.bias + F.w_lite_logit * Math.log(p / (1 - p));
+      r.flags.forEach((f) => { z += F.w_flags[f.id] || 0; });
+      risk = 1 / (1 + Math.exp(-z));
+      // A posting that asks for money, OTPs or mule work is never "low risk", whatever the text model says.
+      const hard = r.flags.filter((f) => f.weight >= 0.75).length;
+      if (hard) risk = Math.max(risk, hard >= 2 ? 0.85 : 0.6);
+    } else {
+      let keep = 1 - lite.p;
+      r.flags.forEach((f) => { keep *= 1 - f.weight; });
+      risk = 1 - keep;
+    }
     const verdict = risk >= 0.7 ? "likely_scam" : risk >= 0.4 ? "suspicious" : "looks_legit";
     return { risk, verdict, lite, ...r };
   }
@@ -149,9 +162,10 @@
       <table><thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th></tr></thead><tbody>
       ${row("Vetted-Lite (text model)", "lite_model", set)}${row("Red-flag rules only", "rules_only", set)}${row("Vetted-Lite + rules", "vetted_lite_fused", set)}
       </tbody></table></div>` : "";
-    $("#metrics").innerHTML = block("emscad_test", "EMSCAD held-out test") + block("india_2026_challenge", "Modern India set") +
+    $("#metrics").innerHTML = block("emscad_test", "EMSCAD held-out test") + block("india_2026_challenge", "Modern India set (hand-written, 40)") +
       block("invented_heldout", "Adaption-invented held-out") +
-      `<p class="mini">Training data for this build: ${m.train_rows.toLocaleString()} postings (${(m.invented_rows_used || 0).toLocaleString()} from Adaption Invent-a-Dataset). Vetted-LM results are in the project repository.</p>`;
+      `<p class="mini">Training data for this build: ${m.train_rows.toLocaleString()} postings (${(m.invented_rows_used || 0).toLocaleString()} from Adaption Invent-a-Dataset). Vetted-LM results are in the project repository.</p>
+      <p class="mini">Caveat: the 40-posting India set and the red-flag rules were written by the same team, so the rules' score on that set is optimistic. The Adaption-invented held-out set is the independent modern test.</p>`;
   }
 
   async function boot() {
