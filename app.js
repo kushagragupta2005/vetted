@@ -128,6 +128,7 @@
       <h3 class="sec">Vetted-LM explanation</h3>
       <div class="deep" id="deep">${window.VETTED_LM_URL ? "" : RECORDED[text] ? lmHtml(RECORDED[text], true) : `<p class="mini">The live Vetted-LM server is not connected in this build. Try one of the examples to see recorded Vetted-LM output; the score above comes from the instant screen.</p>`}</div>
       ${a.verdict !== "looks_legit" ? `<div class="report"><strong>Already paid or shared details?</strong> Call <a href="tel:1930">1930</a> right away and file a complaint at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. Report the post on the platform where you saw it.</div>` : ""}`;
+    if (window.VettedKit) window.VettedKit.augment(text, a);
     if (window.VETTED_LM_URL) deep(text);
   }
 
@@ -180,6 +181,7 @@
     if (window.matchMedia("(max-width: 900px)").matches) $("#result").scrollIntoView({ behavior: "smooth" });
   });
   document.querySelectorAll("[data-sample]").forEach((b) => b.addEventListener("click", () => {
+    if (window.VettedKit) window.VettedKit.setMode("post");
     $("#posting").value = SAMPLES[+b.dataset.sample]; $("#contact").value = ""; $("#analyze").click();
   }));
   window.__vetted = { assess, liteScore, ready };
