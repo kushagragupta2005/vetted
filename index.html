@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vetted: check a job offer before you apply</title>
+<meta name="description" content="Vetted flags fake job and internship postings and explains why, using a model trained on 17,000+ real postings and India-specific scam patterns.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#"><span class="tick" aria-hidden="true">✓</span>Vetted</a>
+    <nav><a href="#check">Check a posting</a><a href="#how">How it works</a><a href="#results">Results</a></nav>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap">
+  <p class="eyebrow">AI BuildFest 2026 · Track 01 · Team Heckers</p>
+  <h1>Vet the offer<br>before you apply.</h1>
+  <p class="lede">Paste any job or internship message, from a portal, WhatsApp, Telegram, LinkedIn or email. Vetted scores the risk, quotes the exact lines that look wrong, and tells you what to do next.</p>
+</section>
+
+<section id="check" class="wrap checker">
+  <div class="panel input-panel">
+    <label for="posting" class="label">The posting or message</label>
+    <textarea id="posting" rows="13" placeholder="Paste the full job description, offer letter or recruiter message here…"></textarea>
+    <label for="contact" class="label small">Recruiter's email, phone or handle <span class="opt">optional</span></label>
+    <input id="contact" type="text" placeholder="e.g. hr.recruitment@gmail.com or @hr_jobs on Telegram">
+    <div class="row">
+      <button id="analyze" class="btn primary">Check this posting</button>
+      <span class="hint">Runs in your browser. Nothing is uploaded unless you ask for a deep analysis.</span>
+    </div>
+    <div class="samples">
+      <span class="label small">Try one:</span>
+      <button class="chip" data-sample="0">Registration-fee internship</button>
+      <button class="chip" data-sample="1">Telegram task job</button>
+      <button class="chip" data-sample="2">Fake MNC offer letter</button>
+      <button class="chip" data-sample="3">Real SDE internship</button>
+      <button class="chip" data-sample="4">Real job, uses WhatsApp</button>
+    </div>
+  </div>
+
+  <div class="panel result-panel" id="result" aria-live="polite">
+    <div class="empty">
+      <p class="big">Nothing checked yet.</p>
+      <p>Paste a posting on the left, or try one of the examples.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="wrap how">
+  <h2>How Vetted decides</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><div><h3>Instant screen</h3><p><strong>Vetted-Lite</strong>, a classifier trained on the 17,880-posting EMSCAD benchmark, scores the text. It runs in your browser in milliseconds.</p></div></li>
+    <li><span class="n">2</span><div><h3>Red-flag evidence</h3><p>Ten fraud patterns from research and Indian cybercrime advisories, such as fees, task schemes, off-platform contact and ID harvesting, are matched and <mark class="hl">highlighted</mark> in your text.</p></div></li>
+    <li><span class="n">3</span><div><h3>Explained verdict</h3><p><strong>Vetted-LM</strong> is a language model we trained with Adaption AutoScientist on real and India-specific postings. It writes the verdict with quotes from the posting and a reason for each flag.</p></div></li>
+  </ol>
+  <p class="note">Vetted gives a risk signal, not a legal finding. If a posting asks for money or your ID, bank or OTP details, stop and report it at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a> or call <strong>1930</strong>.</p>
+</section>
+
+<section id="results" class="wrap results">
+  <h2>What we measured</h2>
+  <p class="sub">We held out postings the models never saw in training. "Modern India set" is 40 postings written in 2026 scam styles, half scams and half real.</p>
+  <div id="metrics" class="metrics"></div>
+</section>
+</main>
+
+<footer class="wrap foot">
+  <p>Vetted by Team Heckers for AI BuildFest 2026. Data: EMSCAD (Vidros et al., 2017, CC0) and India-specific postings generated and refined with Adaption. Model trained with Adaption AutoScientist.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
