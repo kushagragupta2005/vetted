@@ -1,6 +1,6 @@
 # Unstop submission: AI BuildFest 2026, Build & Submit
 
-Paste each block into the matching field. Only two items are still open: the video link (field 9) and the Vetted-LM test table (field 10, added after the local evaluation).
+Paste each block into the matching field. Only one item is still open: the video link (field 9).
 
 ---
 
@@ -8,7 +8,7 @@ Paste each block into the matching field. Only two items are still open: the vid
 Heckers
 
 **2. Project Title**
-Vetted: an AI that checks job and internship offers for scams and shows you exactly why
+Vetted: an AI safety kit that checks job posts, recruiter chats and offer letters for scams, shows exactly why, and helps you act
 
 **3. Problem Statement / Challenge**
 Track 01, AI for Trust & Security. PS-01: Intelligent Detection of Fraudulent Job & Internship Opportunities.
@@ -23,7 +23,7 @@ Vetted is a web app. You paste a job post, an offer letter, or a recruiter's Wha
 - the exact lines that are red flags, highlighted in your text, for example "pay the documentation and verification charges of Rs 3,850";
 - a plain-English reason for each flag. Flags cover upfront fees, pay-to-earn task schemes, unrealistic pay, moving the chat to WhatsApp or Telegram, Gmail recruiters, early requests for Aadhaar, bank or OTP details, instant hiring, pressure tactics, vague roles, and money-mule work;
 - signs of a real offer, such as a company email domain, concrete duties, and a structured interview process;
-- signs of a real offer, plus what to do next.
+- next steps written for this posting.
 
 Most scam checkers stop at the verdict. Vetted keeps going, because a verdict alone doesn't protect anyone:
 - **Recruiter chat mode.** Paste a WhatsApp or Telegram conversation and Vetted reads it message by message. It shows where the chat turned ("message 6 of 7: asks for ₹5,000 to a UPI ID") and names each stage of the scam: the hook, small paid tasks to win trust, moving off-platform, asking for money, pressure.
@@ -55,9 +55,9 @@ Every Adaption call is scripted in `pipeline/adaption_run.py` and logged in `res
    - its label matches the original human label. This check matters: Adaptive Data had changed the verdict on 616 of 2,392 EMSCAD rows (26%), and we dropped those rows rather than train on wrong labels.
 
    The final set has 4,471 rows: 1,773 adapted EMSCAD, 1,498 invented scam and 1,200 invented real postings. None of the 300 test postings overlap it.
-5. **AutoScientist.** We combined the 8 uploaded parts with `datasets.combine` and trained **Qwen/Qwen3-4B-Base** with instruction SFT and a 75% target win rate. AutoScientist chose LoRA (r=32, alpha=64, all attention and MLP projections, 3 epochs, lr 1.5e-4, cosine schedule). It reached a **best win rate of 87.4% against the base model after 2 iterations**, then stopped once past the target (run `cf64bc1c-b361-4260-8a9c-f36d9100f1a3`). We downloaded the checkpoint and serve it with our own FastAPI server.
-6. **Leaderboard run.** A second AutoScientist run on the same data adds 15,500 domain-augmented rows, growing the set to about 20K (run `ef36c4fd-2d10-4725-ac46-199559a8efad`, task win rate 83.4%). On 11 Dec 2026 this run was **#1 of 10 on the Adaption AutoScientist leaderboard for Career & workplace**: normalised score +1.66, 95th percentile, ahead of two Llama-3.3-70B runs (+1.12, +1.09) with a 4B model (https://adaptionlabs.ai/auto-scientist-leaderboard?domain=career-workplace).
-7. **Continued training.** A further run follows Adaption's recommended recipe: domain rows plus general rows making up about 40% of the augmented set, with a 95% target and up to 5 rounds. Run `7ca4c091` finished all 5 rounds at a 93.3% win rate, our highest.
+5. **AutoScientist.** We combined the 8 uploaded parts with `datasets.combine` and trained **Qwen/Qwen3-4B-Base** with instruction SFT and a 75% target win rate. AutoScientist chose LoRA (r=32, alpha=64, all attention and MLP projections, 3 epochs, lr 1.5e-4, cosine schedule). It reached a **best win rate of 87.4% against the base model after 2 iterations**, then stopped once past the target (run `cf64bc1c-b361-4260-8a9c-f36d9100f1a3`). We published the adapter on Hugging Face (`downieda/vetted-lm`) and serve it with our own FastAPI server.
+6. **Leaderboard run.** A second AutoScientist run on the same data adds 15,500 domain-augmented rows, growing the set to about 20K (run `ef36c4fd-2d10-4725-ac46-199559a8efad`, task win rate 83.4%). As of 12 Dec 2026 this run is **#1 of 10 on the Adaption AutoScientist leaderboard for Career & workplace**: normalised score +1.66, 95th percentile, ahead of two Llama-3.3-70B runs (+1.12, +1.09) with a 4B model (https://adaptionlabs.ai/auto-scientist-leaderboard?domain=career-workplace).
+7. **Continued training.** A third run follows Adaption's recommended recipe: our 4,471 rows plus 15,529 domain and 13,334 general augmented rows (about 33K in total), with a 95% target and up to 5 rounds. It finished all 5 rounds at a **93.3% win rate against the base model, our highest** (run `7ca4c091-7379-4518-9fef-b7a3f839d486`).
 
 **6. Dataset / Data Source**
 - **EMSCAD** (Employment Scam Aegean Dataset; Vidros et al., *Future Internet* 9(1):6, 2017; CC0 licence): 17,880 real job ads, 866 of them fraudulent.
@@ -90,11 +90,12 @@ https://kushagragupta2005.github.io/vetted/
 | Separate Adaption test set (300) | 0.741 | 0.993 (same generator as training, so optimistic) |
 
 - **Vetted-LM vs base model:** AutoScientist's held-out evaluation judged Vetted-LM's answers better than the untrained Qwen3-4B-Base's **87.4%** of the time. Training loss fell from 1.48 to 0.54 over 66 steps (3 epochs), with a held-out loss of 0.62 (`trainer_state.json` on Hugging Face).
+- **Best run:** recipe run `7ca4c091-7379-4518-9fef-b7a3f839d486` (about 33K rows after augmentation), 93.3% win rate against the base model after 5 iterations.
 - **Leaderboard:** the 20K-row run `ef36c4fd` is **#1 of 10 in Career & workplace** on the Adaption AutoScientist leaderboard (normalised score +1.66, 95th percentile). Screenshots with timestamps are in `docs/`.
 
 ---
 
 ## Results, limitations and real-world usefulness (for the description or video)
-**Results.** AutoScientist's Vetted-LM beats the base model 87.4% of the time. Adding the Adaption data raised Vetted-Lite from F1 0.857 to 0.974 on modern Indian postings and from 0.773 to 0.814 on real EMSCAD ads. Before it, the EMSCAD-only text model caught 2 of 20 modern Indian scams; after it, 19 of 20.
+**Results.** AutoScientist's Vetted-LM beats the base model 87.4% of the time, and our longest run reached 93.3%. Our 4B model is #1 of 10 on Adaption's Career & workplace leaderboard, ahead of two 70B models. Adding the Adaption data raised Vetted-Lite from F1 0.857 to 0.974 on modern Indian postings and from 0.773 to 0.814 on real EMSCAD ads. Before it, the EMSCAD-only text model caught 2 of 20 modern Indian scams; after it, 19 of 20.
 **Limitations.** Vetted gives a risk signal, not proof. The EMSCAD explanations are silver labels. The synthetic Indian data may miss brand-new scam scripts, which is why the taxonomy and retraining loop are built to be refreshed. The modern India set is small (40) and was written by the team. The 300-posting Adaption test set comes from the same generator as the training data, so its scores are optimistic.
 **Usefulness.** Students can check a forwarded offer before paying a fee or sharing Aadhaar, bank or OTP details. Placement cells can screen opportunities shared in college groups. Job portals can call the API to hold suspicious listings for review. Every flag comes with a quote, so a person can check the reason in seconds.
